@@ -1,0 +1,38 @@
+#{
+	inventory.dk -- small Duckling sample for cloc.
+#}
+
+import core.builtins.*;
+
+# silne line comment
+
+#{ one-line block comment #}
+
+#{ 
+	multi-line block comment
+#}
+
+class Item {
+	name: str = "";
+	count: i32 = 0;  # units on hand
+}
+
+
+fun total(items: List[Item], n: i64) -> i64 = {
+	var sum = 0;
+	var i = 0;
+	while (i < n) {
+		sum = sum + items[i].count;
+		i += 1;
+	}
+	return sum;
+}
+
+fun main() -> i64 = {
+	var items: List[Item];
+	items.push(Item("bolt", 120));
+
+	print(f"Total: {total(items, 2)}\n");
+
+	return 0;  #{ trailing block comment #}
+}

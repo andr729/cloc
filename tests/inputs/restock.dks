@@ -1,0 +1,18 @@
+#{
+	restock.dks -- small Duckling Script sample for cloc.
+#}
+
+var stock: i64 = 3;
+var target: i64 = 10;  # trailing comment
+
+fun restock() = {
+	while (stock < target) {
+		stock = stock + 1;
+	}
+}
+
+if (stock < target) {
+	restock();
+}
+
+print(f"Stock: {stock}\n");  #{ trailing comment #}
