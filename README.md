@@ -4,9 +4,9 @@
 * * *
 cloc counts blank lines, comment lines, and physical lines of source code in many programming languages.
 
-Latest release:  v2.10 (July 4, 2026)
+Latest release:  v2.12 (Nov. 12, 2026)
 
-[![Version](https://img.shields.io/badge/version-2.10-blue.svg)](https://github.com/AlDanial/cloc)
+[![Version](https://img.shields.io/badge/version-2.12-blue.svg)](https://github.com/AlDanial/cloc)
 [![Contributors](https://img.shields.io/github/contributors/AlDanial/cloc.svg)](https://github.com/AlDanial/cloc/graphs/contributors)
 [![DOI](https://zenodo.org/badge/doi/10.5281/zenodo.5760076.svg)](https://doi.org/10.5281/zenodo.5760076)
 [![Forks](https://img.shields.io/github/forks/AlDanial/cloc.svg)](https://github.com/AlDanial/cloc/network/members)
@@ -31,8 +31,8 @@ Step 3:  Invoke cloc to count your source files, directories, archives,
 or git commits.
 The executable name differs depending on whether you use the
 development source version (`cloc`), source for a
-released version (`cloc-2.10.pl`) or a Windows executable
-(`cloc-2.10.exe`).
+released version (`cloc-2.12.pl`) or a Windows executable
+(`cloc-2.12.exe`).
 
 On this page, `cloc` is the generic term
 used to refer to any of these.
@@ -231,13 +231,13 @@ Grab the latest release of cloc from the [Releases section of this repository](h
 
 ### Source version on Linux/macOS
 
-Save the latest source file, for example `cloc-2.10.pl`,
+Save the latest source file, for example `cloc-2.12.pl`,
 as `cloc` (if you prefer the shorter command name) somewhere on your `PATH`.
 After downloading, make the file executable:
 
 ```shell
 cd ~/Downloads
-mv cloc-2.10.pl cloc
+mv cloc-2.12.pl cloc
 chmod a+rx cloc
 ./cloc --version     # make sure it runs
 mv cloc ~/bin        # for example, if ~/bin is in $PATH
@@ -252,12 +252,12 @@ navigate to the download directory (`C:\TEMP` in the example below), then test c
 
 ```dos
 cd C:\TEMP>
-C:TEMP\> perl cloc-2.10.pl --version
+C:TEMP\> perl cloc-2.12.pl --version
 ```
 
 ### Binary version on Windows
 
-Download the latest released Windows executable, for example `cloc-2.10.exe`
+Download the latest released Windows executable, for example `cloc-2.12.exe`
 and save it as `cloc.exe` (if desired) in a directory on your `PATH`.
 
 There is no binary version for Linux or macOS.
@@ -413,14 +413,14 @@ C:> cpan -i Regexp::Common
 C:> cpan -i Algorithm::Diff
 C:> cpan -i PAR::Packer
 C:> cpan -i Win32::LongPath
-C:> pp -M Win32::LongPath -M Encode::Unicode -M Digest::MD5 -c -x -o cloc-2.10.exe cloc-2.10.pl
+C:> pp -M Win32::LongPath -M Encode::Unicode -M Digest::MD5 -c -x -o cloc-2.12.exe cloc-2.12.pl
 ```
 
 A variation on the instructions above is if you installed the portable
 version of Strawberry Perl, you will need to run `portableshell.bat` first
 to properly set up your environment.
 
-The Windows executable in the Releases section, `cloc-2.10.exe`,
+The Windows executable in the Releases section, `cloc-2.12.exe`,
 was built on a 64 bit Windows 11 computer using
 [Strawberry Perl](http://strawberryperl.com/)
 5.32.1 and
@@ -441,6 +441,9 @@ You are encouraged to run your own virus scanners against the
 executable and also check sites such
 https://www.virustotal.com/ .
 The entries for recent versions are:
+
+cloc-2.12.exe:
+https://www.virustotal.com/gui/file/b800034063ae3e3733ce34579d5d74cacd4dc4b842534d3f4b910d5a03ef63b1?nocache=1
 
 cloc-2.10.exe:
 https://www.virustotal.com/gui/file/97786c4b5bb71d2be67e42061a2f5d03db73bbf88228f8710001d770e867bbef/detection
@@ -1077,6 +1080,7 @@ Circom                     (circom)
 Civet                      (civet, cvt, cvtx)
 Clarity                    (clar)
 Clean                      (dcl, icl)
+CLIPS                      (clp)
 Clojure                    (boot, cl2, clj, cljs.hl, cljscm, cljx, hic, riemann.config, cj)
 ClojureC                   (cljc)
 ClojureScript              (cljs)
@@ -1096,6 +1100,7 @@ CSS                        (css)
 CSV                        (csv)
 Cucumber                   (feature)
 CUDA                       (cu, cuh)
+CUE                        (cue)
 Cython                     (pxd, pxi, pyx)
 D                          (d)
 Dafny                      (dfy)
@@ -1148,8 +1153,7 @@ Glade                      (glade, ui)
 Gleam                      (gleam)
 Glimmer JavaScript         (gjs)
 Glimmer TypeScript         (gts)
-GLSL                       (comp, fp, frag, frg, fsh, fshader, geo, geom, glsl, glslv, gshader, tesc, tese,
-                            vert, vrx, vsh, vshader)
+GLSL                       (comp, fp, frag, frg, fsh, fshader, geo, geom, glsl, glslv, gshader, tesc, tese, vert, vrx, vsh, vshader)
 Go                         (go, ʕ◔ϖ◔ʔ)
 Godot Resource             (tres)
 Godot Scene                (tscn)
@@ -1183,14 +1187,11 @@ Jai                        (jai)
 Janet                      (janet)
 Jasper Report XML/Template (jrxml)
 Java                       (java)
-JavaScript                 (_js, bones, cjs, es6, jake, jakefile, js, jsb, jscad, jsfl, jsm, jss, mjs,
-                            njs, pac, sjs, ssjs, xsjs, xsjslib)
+JavaScript                 (_js, bones, cjs, es6, jake, jakefile, js, jsb, jscad, jsfl, jsm, jss, mjs, njs, pac, sjs, ssjs, xsjs, xsjslib)
 JavaServer Faces           (jsf)
 JCL                        (jcl)
 Jinja Template             (j2, jinja, jinja2)
-JSON                       (arcconfig, avsc, composer.lock, geojson, gltf, har, htmlhintrc, json,
-                            json-tmlanguage, jsonl, mcmeta, mcmod.info, tern-config, tern-project, tfstate,
-                            tfstate.backup, topojson, watchmanconfig, webapp, webmanifest, yyp)
+JSON                       (arcconfig, avsc, composer.lock, geojson, gltf, har, htmlhintrc, json, json-tmlanguage, jsonl, mcmeta, mcmod.info, tern-config, tern-project, tfstate, tfstate.backup, topojson, watchmanconfig, webapp, webmanifest, yyp)
 JSON5                      (json5)
 Jsonnet                    (jsonnet)
 JSP                        (jsp, jspf)
@@ -1200,6 +1201,7 @@ Julia                      (jl)
 Juniper Junos              (junos)
 Jupyter Notebook           (ipynb)
 Justfile                   (just)
+KDL                        (kdl)
 Kermit                     (ksc)
 Korn Shell                 (ksh)
 Kotlin                     (kt, ktm, kts)
@@ -1292,8 +1294,7 @@ Protocol Buffers           (proto)
 PRQL                       (prql)
 Pug                        (jade, pug)
 PureScript                 (purs)
-Python                     (buck, build.bazel, gclient, gyp, gypi, lmi, py, py3, pyde, pyi, pyp, pyt, pyw,
-                            sconscript, sconstruct, snakefile, tac, workspace, wsgi, xpy)
+Python                     (buck, build.bazel, gclient, gyp, gypi, lmi, py, py3, pyde, pyi, pyp, pyt, pyw, sconscript, sconstruct, snakefile, tac, workspace, wsgi, xpy)
 QML                        (qbs, qml)
 Qt Linguist                (ts)
 Qt Project                 (pro)
@@ -1314,13 +1315,11 @@ Rhai                       (rhai)
 Ring                       (rform, rh, ring)
 Rmd                        (Rmd)
 RobotFramework             (robot)
-Ruby                       (appraisals, berksfile, brewfile, builder, buildfile, capfile, dangerfile,
-                            deliverfile, eye, fastfile, gemfile, gemfile.lock, gemspec, god, guardfile,
-                            irbrc, jarfile, jbuilder, mavenfile, mspec, podfile, podspec, pryrc,
-                            puppetfile, rabl, rake, rb, rbuild, rbw, rbx, ru, snapfile, thor, thorfile,
-                            vagrantfile, watchr)
+RON                        (ron)
+Ruby                       (appraisals, berksfile, brewfile, builder, buildfile, capfile, dangerfile, deliverfile, eye, fastfile, gemfile, gemfile.lock, gemspec, god, guardfile, irbrc, jarfile, jbuilder, mavenfile, mspec, podfile, podspec, pryrc, puppetfile, rabl, rake, rb, rbuild, rbw, rbx, ru, snapfile, thor, thorfile, vagrantfile, watchr)
 Ruby HTML                  (rhtml)
 Rust                       (rs, rs.in)
+Salam                      (salam)
 SaltStack                  (sls)
 SAS                        (sas)
 Sass                       (sass)
@@ -1368,7 +1367,7 @@ Thrift                     (thrift)
 TITAN Project File Information (tpd)
 Titanium Style Sheet       (tss)
 TLA+                       (tla)
-TNSDL                      (cii, cin, in1, in2, in3, in4, inf, interface, rou, sdl, sdt, spd, ssc, sst)
+TNSDL                      (cii, cin, in1, in2, in3, in4, interface, rou, sdl, sdt, spd, ssc, sst, inf)
 TOML                       (toml)
 tspeg                      (jspeg, tspeg)
 TTCN                       (ttcn, ttcn2, ttcn3, ttcnpp)
@@ -1400,12 +1399,15 @@ Vyper                      (vy)
 Web Services Description   (wsdl)
 WebAssembly                (wast, wat)
 WGSL                       (wgsl)
+Windows INF                (inf)
+Windows INF/TNSDL          (inf)
 Windows Message File       (mc)
 Windows Module Definition  (def)
 Windows Resource File      (rc, rc2)
 WiX include                (wxi)
 WiX source                 (wxs)
 WiX string localization    (wxl)
+Wren                       (wren)
 WXML                       (wxml)
 WXSS                       (wxss)
 X++                        (xpo)
@@ -1414,25 +1416,14 @@ xBase                      (prg, prw)
 xBase Header               (ch)
 XHTML                      (xhtml)
 XMI                        (XMI, xmi)
-XML                        (adml, admx, ant, app.config, axml, builds, ccproj, ccxml, classpath,
-                            clixml, cproject, cscfg, csdef, csl, ct, depproj, ditamap, ditaval,
-                            dll.config, dotsettings, filters, fsproj, gmx, grxml, iml, ivy, jelly,
-                            jsproj, kml, launch, mdpolicy, mjml, natvis, ndproj, nproj, nuget.config,
-                            nuspec, odd, osm, packages.config, pkgproj, plist, proj, project, props,
-                            ps1xml, psc1, pt, rdf, resx, rss, scxml, settings.stylecop, sfproj,
-                            shproj, srdf, storyboard, sttheme, sublime-snippet, targets, tmcommand,
-                            tml, tmlanguage, tmpreferences, tmsnippet, tmtheme, urdf, ux, vcxproj,
-                            vsixmanifest, vssettings, vstemplate, vxml, web.config, web.debug.config,
-                            web.release.config, wsf, x3d, xacro, xib, xlf, xliff, XML, xml, xml.dist,
-                            xproj, xspec, xul, zcml)
+XML                        (adml, admx, ant, app.config, axml, builds, ccproj, ccxml, classpath, clixml, cproject, cscfg, csdef, csl, ct, depproj, ditamap, ditaval, dll.config, dotsettings, filters, fsproj, gmx, grxml, iml, ivy, jelly, jsproj, kml, launch, mdpolicy, mjml, natvis, ndproj, nproj, nuget.config, nuspec, odd, osm, packages.config, pkgproj, plist, proj, project, props, ps1xml, psc1, pt, rdf, resx, rss, scxml, settings.stylecop, sfproj, shproj, srdf, storyboard, sttheme, sublime-snippet, targets, tmcommand, tml, tmlanguage, tmpreferences, tmsnippet, tmtheme, urdf, ux, vcxproj, vsixmanifest, vssettings, vstemplate, vxml, web.config, web.debug.config, web.release.config, wsf, x3d, xacro, xib, xlf, xliff, XML, xml, xml.dist, xproj, xspec, xul, zcml)
 XML-Qt-GTK                 (ui)
 XQuery                     (xq, xql, xqm, xquery, xqy)
 XSD                        (XSD, xsd)
 XSLT                       (XSL, xsl, XSLT, xslt)
 Xtend                      (xtend)
 yacc                       (y, yacc)
-YAML                       (clang-format, clang-tidy, gemrc, glide.lock, mir, reek, rviz, sublime-syntax,
-                            syntax, yaml, yaml-tmlanguage, yml, yml.mysql)
+YAML                       (clang-format, clang-tidy, gemrc, glide.lock, mir, reek, rviz, sublime-syntax, syntax, yaml, yaml-tmlanguage, yml, yml.mysql)
 Yang                       (yang)
 Yarn                       (yarn)
 Zig                        (zig)
@@ -3183,11 +3174,11 @@ Please use the following bibtex entry to cite cloc in a publication:
 ```
 @software{adanial_cloc,
   author       = {Albert Danial},
-  title        = {cloc: v2.10},
-  month        = jan,
+  title        = {cloc: v2.12},
+  month        = nov,
   year         = 2026,
   publisher    = {Zenodo},
-  version      = {v2.10},
+  version      = {v2.12},
   doi          = {10.5281/zenodo.18364352},
   url          = {https://doi.org/10.5281/zenodo.18364352}
 }

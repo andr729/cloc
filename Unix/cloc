@@ -29,7 +29,7 @@
 # <http://www.gnu.org/licenses/gpl.txt>.
 #
 # 1}}}
-my $VERSION = "2.11";  # odd number == beta; even number == stable
+my $VERSION = "2.13";  # odd number == beta; even number == stable
 my $URL     = "github.com/AlDanial/cloc";  # 'https://' pushes header too wide
 require 5.10.0;
 # use modules                                  {{{1
@@ -282,6 +282,7 @@ my (
     $opt_txt                  ,  # not associated with a command line option
     $opt_thousands_delimiter  ,
     $opt_show_errors          ,
+    $opt_total                ,
    );
 
 my $getopt_success = GetOptions(             # {{{1
@@ -395,6 +396,7 @@ my $getopt_success = GetOptions(             # {{{1
    "encoding=s"                              => \$opt_encoding            , # not production ready #880
    "ksep|thousands-delimiter=s"              => \$opt_thousands_delimiter ,
    "show-errors"                             => \$opt_show_errors         ,
+   "total"                                   => \$opt_total               ,
   );
 $opt_txt = 0;
 my $tmp_file_to_delete = "";
@@ -496,6 +498,7 @@ load_from_config_file($config_file,          # {{{2
                                                 \$opt_stat                ,
                                                 \$opt_thousands_delimiter ,
                                                 \$opt_show_errors         ,
+                                                \$opt_total               ,
 );  # 2}}} Not pretty.  Not at all.
 my $HAVE_Parallel_ForkManager = undef;
 if ($opt_processes and $opt_processes > 1) {
@@ -673,6 +676,7 @@ if ($opt_sql_style) {
         die "'$opt_sql_style' is not a recognized SQL style.\n";
     }
 }
+$opt_total = 0 unless defined $opt_total;
 $opt_by_percent = '' unless defined $opt_by_percent;
 if ($opt_by_percent and $opt_by_percent !~ m/^(c|cm|cb|cmb|t)$/i) {
     die "--by-percent must be either 'c', 'cm', 'cb', 'cmb', or 't'\n";
@@ -849,6 +853,7 @@ my %Extension_Collision = (
     'Clojure/Cangjie'                               => [ 'cj'   ] ,
     'Unknown/BitBake'                               => [ 'conf' ] ,
     'Windows INF/TNSDL'                             => [ 'inf' ] ,
+    'Snakemake/udev rules'                          => [ 'rules' ] ,
 );
 my @Autogen_to_ignore = no_autogen_files($list_no_autogen);
 if ($opt_force_lang_def) {
@@ -1191,9 +1196,9 @@ if ($opt_extract_with or
             $bin_file_full_path = File::Spec->catfile( $cwd, $bin_file );
 #print "bin_file_full_path (was rel) = [$bin_file_full_path]\n";
         }
-        my     $extract_cmd = uncompress_archive_cmd($bin_file_full_path);
-        print  $extract_cmd, "\n" if $opt_v;
-        system $extract_cmd;
+        my @extract_cmd = uncompress_archive_cmd($bin_file_full_path);
+        print "@extract_cmd\n" if $opt_v;
+        system @extract_cmd;
         push @extract_location, $extract_dir;
         chdir $cwd;
     }
@@ -1225,9 +1230,9 @@ if ($opt_extract_with or
             print "cd    $extract_dir\n"  if $opt_v;
             chdir  $extract_dir;
 
-            my     $extract_cmd = uncompress_archive_cmd($archive);
-            print  $extract_cmd, "\n" if $opt_v;
-            system $extract_cmd;
+            my @extract_cmd = uncompress_archive_cmd($archive);
+            print "@extract_cmd\n" if $opt_v;
+            system @extract_cmd;
             push @extract_location, $extract_dir;
             unlink $archive;  # otherwise will be extracting it forever
         }
@@ -1256,8 +1261,8 @@ if ($opt_extract_with or
             $full_path = File::Spec->catfile( $cwd, $Arg );
         }
 #print "full_path = [$full_path]\n";
-        my $extract_cmd = uncompress_archive_cmd($full_path);
-        if ($extract_cmd) {
+        my @extract_cmd = uncompress_archive_cmd($full_path);
+        if (@extract_cmd) {
             my $extract_dir = undef;
             if ($opt_sdir) {
                 ++$TEMP_OFF;
@@ -1271,8 +1276,8 @@ if ($opt_extract_with or
             print "mkdir $extract_dir\n"  if $opt_v;
             print "cd    $extract_dir\n"  if $opt_v;
             chdir  $extract_dir;
-            print  $extract_cmd, "\n" if $opt_v;
-            system $extract_cmd;
+            print "@extract_cmd\n" if $opt_v;
+            system @extract_cmd;
             push @updated_ARGS, $extract_dir;
             chdir $cwd;
         } else {
@@ -2452,6 +2457,11 @@ Usage: $script [options] <file(s)/dir(s)/git hash(es)> | <set 1> <set 2> | <repo
                              Only works with the '--fmt' option.
                              Sample values: '.', ',', '_', ' '
                              Synonym:  --ksep
+   --total                   Add a 'Total' column to the report equal to
+                             the sum of blank, comment, and code lines for
+                             each language (or file).  Applies to the text,
+                             Markdown, CSV, XML, YAML, and JSON reports.
+                             Ignored with --diff or --sql.
    --xml                     Write the results in XML.
    --xsl=<file>              Reference <file> as an XSL stylesheet within
                              the XML output.  If <file> is 1 (numeric one),
@@ -2462,12 +2472,12 @@ Usage: $script [options] <file(s)/dir(s)/git hash(es)> | <set 1> <set 2> | <repo
 ";
 }
 # 1}}}
-sub separate_thousands {
+sub separate_thousands {                     # {{{1
     my ($number, $separator,) = @_;
     while ($number =~ s/(\d+)(\d\d\d)/$1\=$2/) { };
     $number =~ s/=/${separator}/g;
     return $number;
-}
+} # 1}}}
 sub summary_cutoff_error {                   # {{{
     my ($parameter) = @_;
     print "-> summary_cutoff_is_ok($parameter)\n" if $opt_v > 2;
@@ -3459,6 +3469,7 @@ sub combine_results {                        # {{{1
                    (\d+)\s+         # blank
                    (\d+)\s+         # comments
                    (\d+)\s+         # code
+                   (?:\d+\s+)?      # total lines (only present with --total)
                    (                #    next four entries missing with -no3
                    x\s+             # x
                    \d+\.\d+\s+      # scale
@@ -3492,6 +3503,7 @@ sub combine_results {                        # {{{1
                    (\d+)\s+         # blank
                    (\d+)\s+         # comments
                    (\d+)\s+         # code
+                   (?:\d+\s+)?      # total lines (only present with --total)
                    (                #    next four entries missing with -no3
                    x\s+             # x
                    \d+\.\d+\s+      # scale
@@ -4721,6 +4733,17 @@ sub generate_report {                        # {{{1
        $Style = "xml" if $out_style eq "json";  # not a typo; just set to anything but txt
        $Style = "xml" if $out_style eq "csv" ;  # not a typo; just set to anything but txt
 
+    # append the --total column (sum of blank, comment, code) to a
+    # txt or xml data line; other output styles handle this inline
+    my $append_total = sub {
+        my ($line, $total) = @_;
+        return $line unless $opt_total;
+        # xml formats already end with a trailing space; txt formats do not
+        $line .= sprintf 'total="%d" '   , $total if $Style eq "xml";
+        $line .= sprintf " %${spacing_2}d", $total if $Style eq "txt";
+        return $line;
+    };
+
     my $hyphen_line = sprintf "%s", '-' x (79 + $column_1_offset);
        $hyphen_line = sprintf "%s", '-' x (68 + $column_1_offset)
             if (!$opt_sum_reports) and (!$opt_3) and (68 + $column_1_offset) > 79;
@@ -4787,6 +4810,7 @@ sub generate_report {                        # {{{1
             "blank${PCT_symbol}"   ,
             "comment${PCT_symbol}" ,
             "code${PCT_symbol}";
+        $data_line .= sprintf " %${spacing_2}s", "Total" if $opt_total;
         $data_line .= sprintf " %8s   %14s",
             "scale"         ,
             "3rd gen. equiv"
@@ -4820,6 +4844,7 @@ sub generate_report {                        # {{{1
             $header2 = "files${DELIM}language";
         }
         $header2 .= "${DELIM}blank${DELIM}comment${DELIM}code";
+        $header2 .= "${DELIM}total" if $opt_total;
         $header2 .= "${DELIM}scale${DELIM}3rd gen. equiv" if $opt_3;
         $header2 .= ${DELIM} . '"' . $header_line . '"';
         push @results, $header2;
@@ -4887,6 +4912,9 @@ sub generate_report {                        # {{{1
         }
         $data_line .= sprintf $Format{3}{$Style}  ,
                         $rhh_count->{$lang_or_file}{'nFiles'} unless $BY_FILE;
+        my $row_total = $rhh_count->{$lang_or_file}{'blank'}  +
+                        $rhh_count->{$lang_or_file}{'comment'}+
+                        $rhh_count->{$lang_or_file}{'code'}   ;
         if ($opt_by_percent) {
           my $DEN = compute_denominator($opt_by_percent       ,
                         $rhh_count->{$lang_or_file}{'code'}   ,
@@ -4911,6 +4939,7 @@ sub generate_report {                        # {{{1
               $rhh_count->{$lang_or_file}{'comment'},
               $rhh_count->{$lang_or_file}{'code'}   ;
         }
+        $data_line = $append_total->($data_line, $row_total);
         $data_line .= sprintf $Format{6}{$Style}  ,
             $factor                               ,
             $scaled if $opt_3;
@@ -4965,6 +4994,8 @@ sub generate_report {                        # {{{1
               push @results,"  ${Q}comment${Q}: " . $rhh_count->{$lang_or_file}{'comment'} . $C;
               push @results,"  ${Q}code${Q}: "    . $rhh_count->{$lang_or_file}{'code'}    . $C;
             }
+            push @results,"  ${Q}total${Q}: " . $row_total . $C
+                if $opt_total;
             push @results,"  ${Q}language${Q}: "  . $Q . $rhh_count->{$lang_or_file}{'lang'} . $Q . $C
                 if $BY_FILE;
             if ($opt_3) {
@@ -5019,6 +5050,7 @@ sub generate_report {                        # {{{1
                       $rhh_count->{$lang_or_file}{'comment'}. ${DELIM} .
                       $rhh_count->{$lang_or_file}{'code'};
             }
+            $str .= ${DELIM} . $row_total if $opt_total;
             $str .= $extra_3;
             push @results, $str;
 
@@ -5058,6 +5090,7 @@ sub generate_report {                        # {{{1
               $sum_comment ,
               $sum_code    ;
         }
+        $data_line = $append_total->($data_line, $sum_lines);
         $data_line .= sprintf $Format{'6'}{$Style},
             $avg_scale   ,
             $sum_scaled  if $opt_3;
@@ -5091,6 +5124,8 @@ sub generate_report {                        # {{{1
           push @results, "  ${Q}comment${Q}: ". $sum_comment . $C;
           push @results, "  ${Q}code${Q}: "   . $sum_code    . $C;
         }
+        push @results, "  ${Q}total${Q}: " . $sum_lines    . $C
+            if $opt_total;
         push @results, "  ${Q}nFiles${Q}: " . $sum_files   . $C;
         if ($opt_3) {
             push @results, "  ${Q}scaled${Q}: " . $sum_scaled . $C;
@@ -5132,6 +5167,7 @@ sub generate_report {                        # {{{1
             push @entries, $sum_comment;
             push @entries, $sum_code;
         }
+        push @entries, $sum_lines if $opt_total;
         if ($opt_3) {
             push @entries, $sum_scaled;
             push @entries, $avg_scale ;
@@ -5167,6 +5203,7 @@ sub generate_report {                        # {{{1
               $sum_comment ,
               $sum_code    ;
         }
+        $data_line = $append_total->($data_line, $sum_lines);
         $data_line .= sprintf $Format{'6'}{$Style},
             $avg_scale   ,
             $sum_scaled if $opt_3;
@@ -5612,7 +5649,12 @@ sub print_language_info {                    # {{{1
     if (!$language or $language =~ /^(Windows INF|TNSDL)$/) {
         push @{$extensions{'Windows INF'}} , "inf";
         push @{$extensions{'TNSDL'}} , "inf";
-        delete $extensions{'Clojure/Cangjie'};
+        delete $extensions{'Windows INF/TNSDL'};
+    }
+    if (!$language or $language =~ /^(Snakemake|udev rules)$/) {
+        push @{$extensions{'Snakemake'}} , "rules";
+        push @{$extensions{'udev rules'}} , "rules";
+        delete $extensions{'Snakemake/udev rules'};
     }
     printf "%-26s %s\n", "Language", "Extension(s)";
     printf "%-26s %s\n", "-" x 20, "-" x 40;
@@ -6717,8 +6759,9 @@ sub open_file {                              # {{{1
             openL(\$fh, $mode, $filename);
         } elsif ($use_new_file) {
             return new IO::File $filename, $mode;
-        }
-        open($fh, $mode, $filename);
+        } else {
+			open($fh, $mode, $filename);
+		}
     }
     return $fh;
 } # 1}}}
@@ -7018,6 +7061,8 @@ sub classify_file {                          # {{{1
                 return really_is_BitBake($full_file, $rh_Err, $raa_errors);
             } elsif ($Language_by_Extension{$extension} eq 'Windows INF/TNSDL') {
                 return WinINF_or_TNSDL($full_file, $rh_Err, $raa_errors);
+            } elsif ($Language_by_Extension{$extension} eq 'Snakemake/udev rules') {
+                return Snakemake_or_udev_rules($full_file, $rh_Err, $raa_errors);
             } else {
                 return $Language_by_Extension{$extension};
             }
@@ -7237,7 +7282,6 @@ sub call_counter {                           # {{{1
     } else {
         # regular text file
         @lines = read_file($file);
-        $ascii = join('', @lines);
     }
 
     # implement --perl-ignore-data here
@@ -7573,7 +7617,7 @@ sub read_file  {                             # {{{1
     # Marks (http://en.wikipedia.org/wiki/Byte_Order_Mark)?
     # If yes, remove them.
     if (@lines) {
-        my @chrs   = split('', $lines[0]);
+        my @chrs   = split('', substr($lines[0], 0, 5));
         my $n_chrs = scalar @chrs;
         my ($n2, $n3, $n4, $n5) = ('', '', '', '');
         $n2 = sprintf("%x %x", map  ord, @chrs[0,1]) if $n_chrs >= 2;
@@ -8007,6 +8051,117 @@ sub remove_between {                         # {{{1
     print "<- remove_between\n" if $opt_v > 2;
     return split("\n", $all_lines);
 } # 1}}}
+sub remove_swift_strings {                   # {{{1
+    # Removes all Swift string literals (regular, raw, multiline) from each line,
+    # replacing their contents with empty strings. This prevents the subsequent
+    # C++ comment regex from getting confused by /* or // inside strings.
+    # Uses a linear O(n) state machine instead of catastrophic backtracking regex.
+    my ($ra_lines, ) = @_;
+    print "-> remove_swift_strings\n" if $opt_v > 2;
+    my @save_lines = ();
+    foreach my $line (@{$ra_lines}) {
+        push @save_lines, _strip_swift_strings_from_line($line);
+    }
+    print "<- remove_swift_strings\n" if $opt_v > 2;
+    return @save_lines;
+} # 1}}}
+sub _strip_swift_strings_from_line {         # {{{1
+    my ($line) = @_;
+    my $result = '';
+    my $i = 0;
+    my $len = length($line);
+
+    while ($i < $len) {
+        my $ch = substr($line, $i, 1);
+
+        # Check for raw string: #"..."# or ##"..."## etc.
+        if ($ch eq '#') {
+            my $hash_start = $i;
+            my $hash_count = 0;
+            while ($i < $len && substr($line, $i, 1) eq '#') {
+                $hash_count++;
+                $i++;
+            }
+            if ($i < $len && substr($line, $i, 1) eq '"') {
+                # Found raw string opening: #" or ##" etc.
+                my $is_multiline = 0;
+                # Check for multiline raw string: #""" or ##""" etc.
+                if ($i + 2 < $len && substr($line, $i, 3) eq '"""') {
+                    $is_multiline = 1;
+                    $i += 3; # skip """
+                    my $closing = '"""' . ('#' x $hash_count);
+                    my $close_pos = index($line, $closing, $i);
+                    if ($close_pos >= 0) {
+                        $result .= '""';
+                        $i = $close_pos + length($closing);
+                    } else {
+                        # Unclosed multiline raw string — skip rest of line
+                        $result .= '""';
+                        $i = $len;
+                    }
+                } else {
+                    $i++; # skip opening "
+                    my $closing = '"' . ('#' x $hash_count);
+                    # Search for closing "# but be careful with \#(...) interpolation
+                    # In raw strings, \# is interpolation, not escape, so we just
+                    # look for literal closing sequence
+                    my $close_pos = index($line, $closing, $i);
+                    if ($close_pos >= 0) {
+                        $result .= '""';
+                        $i = $close_pos + length($closing);
+                    } else {
+                        # Not a raw string, just regular # characters before a string
+                        $result .= '#' x $hash_count;
+                    }
+                }
+                next;
+            } else {
+                # Regular # characters, not a raw string
+                $result .= '#' x $hash_count;
+                next;
+            }
+        }
+
+        # Check for multiline string: """..."""
+        if ($ch eq '"' && $i + 2 < $len && substr($line, $i, 3) eq '"""') {
+            $i += 3; # skip opening """
+            my $close_pos = index($line, '"""', $i);
+            if ($close_pos >= 0) {
+                $result .= '""';
+                $i = $close_pos + 3;
+            } else {
+                # Unclosed multiline string — skip rest of line
+                $result .= '""';
+                $i = $len;
+            }
+            next;
+        }
+
+        # Check for regular string: "..."
+        if ($ch eq '"') {
+            $i++; # skip opening "
+            # Find closing " accounting for \" escapes
+            while ($i < $len) {
+                my $c = substr($line, $i, 1);
+                if ($c eq '\\') {
+                    $i += 2; # skip escaped character
+                } elsif ($c eq '"') {
+                    $i++; # skip closing "
+                    last;
+                } else {
+                    $i++;
+                }
+            }
+            $result .= '""';
+            next;
+        }
+
+        # Regular character — keep it
+        $result .= $ch;
+        $i++;
+    }
+    return $result;
+} # 1}}}
 sub rm_comments_in_strings {                 # {{{1
     my ($ra_lines, $string_marker, $start_comment, $end_comment, $multiline_mode) = @_;
     $multiline_mode = 0 if not defined $multiline_mode;
@@ -8097,8 +8252,6 @@ sub remove_between_general {                 # {{{1
     print "-> remove_between_general(start=$start_marker, end=$end_marker)\n"
         if $opt_v > 2;
 
-    my $all_lines = join("", @{$ra_lines});
-
     my @save_lines = ();
     my $in_comment = 0;
     foreach (@{$ra_lines}) {
@@ -8133,8 +8286,6 @@ sub remove_between_regex   {                 # {{{1
     print "-> remove_between_regex(start=$start_RE, end=$end_RE)\n"
         if $opt_v > 2;
 
-    my $all_lines = join("", @{$ra_lines});
-
     my @save_lines = ();
     my $in_comment = 0;
     foreach (@{$ra_lines}) {
@@ -8168,8 +8319,6 @@ sub replace_regex  {                         # {{{1
     print "-> replace_regex(regex=$regex, replace=$replace)\n"
         if $opt_v > 2;
 
-    my $all_lines = join("", @{$ra_lines});
-
     my @save_lines = ();
     my $in_comment = 0;
     foreach (@{$ra_lines}) {
@@ -8192,8 +8341,6 @@ sub replace_between_regex  {                 # {{{1
 
     print "-> replace_between_regex(start=$start_RE, end=$end_RE, replace=$replace_RE)\n"
         if $opt_v > 2;
-
-    my $all_lines = join("", @{$ra_lines});
 
     my @save_lines = ();
     my $in_comment = 0;
@@ -8984,6 +9131,7 @@ sub set_constants {                          # {{{1
             'clj'         => 'Clojure'               ,
             'cljs'        => 'ClojureScript'         ,
             'cljc'        => 'ClojureC'              ,
+            'clp'         => 'CLIPS'                 ,
             'cls'         => 'Visual Basic/TeX/Apex Class' ,
             'cmake.in'    => 'CMake'                 ,
             'CMakeLists.txt' => 'CMake'              ,
@@ -9016,6 +9164,7 @@ sub set_constants {                          # {{{1
             'csv'         => "CSV"                   ,
             'cu'          => 'CUDA'                  ,
             'cuh'         => 'CUDA'                  , # CUDA header file
+            'cue'         => 'CUE'                   ,
             'c3'          => 'C3'                    ,
             'c3i'         => 'C3'                    ,
             'c3t'         => 'C3'                    ,
@@ -9274,6 +9423,7 @@ sub set_constants {                          # {{{1
             'junos'       => 'Juniper Junos'         ,
             'just'        => 'Justfile'              ,
             'vm'          => 'Velocity Template Language' ,
+            'kdl'         => 'KDL'                   ,
             'kv'          => 'kvlang'                ,
             'ksc'         => 'Kermit'                ,
             'ksh'         => 'Korn Shell'            ,
@@ -9508,6 +9658,7 @@ sub set_constants {                          # {{{1
             'pprx'        => 'Rexx'                  ,
             'rexx'        => 'Rexx'                  ,
             'rhtml'       => 'Ruby HTML'             ,
+            'ron'         => 'RON'                   ,
             'circom'      => 'Circom'                ,
             'cairo'       => 'Cairo'                 ,
             'clar'        => 'Clarity'                ,
@@ -9602,6 +9753,7 @@ sub set_constants {                          # {{{1
             'robot'       => 'RobotFramework'        ,
             'rc'          => 'Windows Resource File' ,
             'rc2'         => 'Windows Resource File' ,
+            'salam'       => 'Salam'                 ,
             'sas'         => 'SAS'                   ,
             'sass'        => 'Sass'                  ,
             'scss'        => 'SCSS'                  ,
@@ -9624,7 +9776,7 @@ sub set_constants {                          # {{{1
             'slang'       => 'Slang'                 ,
             'slint'       => 'Slint'                 ,
             'st'          => 'Smalltalk'             ,
-            'rules'       => 'Snakemake'             ,
+            'rules'       => 'Snakemake/udev rules'  ,
             'smk'         => 'Snakemake'             ,
             'styl'        => 'Stylus'                ,
             'surql'       => 'SurrealQL'             ,
@@ -9694,6 +9846,7 @@ sub set_constants {                          # {{{1
             'um'          => 'Umka'                  ,
             'uss'         => 'USS'                   ,
             'uxml'        => 'UXML'                  ,
+            'udev rules'  => 'udev rules'            ,
             'ui'          => 'XML-Qt-GTK/Glade'      ,
             'glade'       => 'Glade'                 ,
             'vala'        => 'Vala'                  ,
@@ -10204,6 +10357,11 @@ sub set_constants {                          # {{{1
                             ],
     'ClojureScript'      => [   [ 'remove_matches'      , '^\s*;'  ], ],
     'ClojureC'           => [   [ 'remove_matches'      , '^\s*;'  ], ],
+    'CLIPS'              => [
+                                [ 'rm_comments_in_strings', '"', ';', '', 1 ],
+                                [ 'remove_matches'      , '^\s*;'  ],
+                                [ 'remove_inline'       , ';.*$'   ],
+                            ],
     'Clojure/Cangjie'    => [ [ 'die' ,  ], ], # never called
     'CMake'              => [
                                 [ 'remove_matches'      , '^\s*#'  ],
@@ -10308,6 +10466,10 @@ sub set_constants {                          # {{{1
                             ],
     'Cucumber'           => [
                                 [ 'remove_matches'      , '^\s*#'  ],
+                            ],
+    'CUE'                => [
+                                [ 'remove_matches'      , '^\s*//' ],
+                                [ 'remove_inline'       , '//.*$'  ],
                             ],
     'C3'                 => [
                                 [ 'remove_matches'      , '^\s*//' ],
@@ -10810,6 +10972,12 @@ sub set_constants {                          # {{{1
     'Justfile'           => [
                                 [ 'remove_matches'      , '^\s*#'  ],
                                 [ 'remove_inline'       , '#.*$'   ],
+                            ],
+    'KDL'                => [
+                                [ 'remove_matches'        , '^\s*/-' ],
+                                [ 'rm_comments_in_strings', '"', '/*', '*/' ],
+                                [ 'rm_comments_in_strings', '"', '//', '' ],
+                                [ 'call_regexp_common'  , 'C++'    ],
                             ],
     'kvlang'             => [
                                 ["remove_matches", '^\s*#[^:]'],
@@ -11316,6 +11484,11 @@ sub set_constants {                          # {{{1
                                 [ 'remove_matches'      , '^\s*\[(Documentation|Tags)\]' ],
                                 [ 'remove_inline'       , '#.*$'   ],
                             ],
+    'RON'                => [
+                                [ 'rm_comments_in_strings', '"', '/*', '*/' ],
+                                [ 'rm_comments_in_strings', '"', '//', '' ],
+                                [ 'call_regexp_common'  , 'C++'    ],
+                            ],
     'Ruby'               => [
                                 [ 'remove_matches'      , '^\s*#'  ],
                                 [ 'remove_below_above'  , '^=begin', '^=end' ],
@@ -11339,6 +11512,11 @@ sub set_constants {                          # {{{1
                                 [ 'remove_inline'       , ';;.*$'  ],
                             ],
     'Rust'               => [
+                                [ 'rm_comments_in_strings', '"', '/*', '*/' ],
+                                [ 'rm_comments_in_strings', '"', '//', '' ],
+                                [ 'call_regexp_common'  , 'C++'    ],
+                            ],
+    'Salam'              => [
                                 [ 'rm_comments_in_strings', '"', '/*', '*/' ],
                                 [ 'rm_comments_in_strings', '"', '//', '' ],
                                 [ 'call_regexp_common'  , 'C++'    ],
@@ -11510,8 +11688,7 @@ sub set_constants {                          # {{{1
                                 [ 'call_regexp_common'  , 'HTML'   ],
                             ],
     'Swift'              => [
-                                [ 'rm_comments_in_strings', '"', '/*', '*/' ],
-                                [ 'rm_comments_in_strings', '"', '//', '' ],
+                                [ 'remove_swift_strings' ],
                                 [ 'call_regexp_common'  , 'C++'    ],
                             ],
     'SWIG'               => [
@@ -11615,6 +11792,10 @@ sub set_constants {                          # {{{1
                                 [ 'rm_comments_in_strings', '"', '/*', '*/' ],
                                 [ 'rm_comments_in_strings', '"', '//', '' ],
                                 [ 'call_regexp_common'  , 'C++'    ],
+                            ],
+    'udev rules'       => [
+                                [ 'remove_matches'      , '^\s*#'  ],
+                                [ 'remove_inline'       , '#.*$'   ],
                             ],
     'Umka'               => [
                                 [ 'rm_comments_in_strings', '"', '/*', '*/' ],
@@ -12138,6 +12319,7 @@ sub set_constants {                          # {{{1
     'ColdFusion CFScript'          =>   4.00,
     'Chapel'                       =>   2.96,
     'Clean'                        =>   2.50,
+    'CLIPS'                        =>   1.25,
     'Clojure'                      =>   1.25,
     'ClojureScript'                =>   1.25,
     'ClojureC'                     =>   1.25,
@@ -12159,6 +12341,7 @@ sub set_constants {                          # {{{1
     'CSV'                          =>   0.1,
     'Cucumber'                     =>   3.00,
     'CUDA'                         =>   1.00,
+    'CUE'                          =>   2.50,
     'C3'                           =>   1.61,
     'D'                            =>   1.70,
     'Dafny'                        =>   3.00,
@@ -12278,6 +12461,7 @@ sub set_constants {                          # {{{1
     'JCL'                          =>   1.67,
     'Juniper Junos'                =>   2.00,
     'Justfile'                     =>   2.50,
+    'KDL'                          =>   2.50,
     'kvlang'                       =>   2.00,
     'Kermit'                       =>   2.00,
     'Korn Shell'                   =>   3.81,
@@ -12378,6 +12562,7 @@ sub set_constants {                          # {{{1
     'Rhai'                         =>   3.00,
     'Ring'                         =>   4.20,
     'RobotFramework'               =>   2.50,
+    'RON'                          =>   2.50,
     'Circom'                       =>   1.00,
     'Cairo'                        =>   1.00,
     'Clarity'                      =>   1.47,
@@ -12394,6 +12579,7 @@ sub set_constants {                          # {{{1
     'zsh'                          =>   3.81,
     'Fish Shell'                   =>   3.81,
     'C Shell'                      =>   3.81,
+    'Salam'                        =>   2.50,
     'SaltStack'                    =>   2.00,
     'SAS'                          =>   1.5 ,
     'Sass'                         =>   1.5 ,
@@ -12440,6 +12626,7 @@ sub set_constants {                          # {{{1
     'TITAN Project File Information' =>   1.90,
     'TypeScript'                   =>   2.00,
     'Typst'                        =>   3.00,
+    'udev rules'                   =>   2.00,
     'Umka'                         =>   2.00,
     'Unity-Prefab'                 =>   2.50,
     'USS'                          =>   1.0,
@@ -12552,8 +12739,8 @@ sub set_constants {                          # {{{1
             '.xz'      => 1 ,
             '.whl'     => 1 ,  # Python wheel files (zip)
             );
-# 1}}}
 } # end sub set_constants()
+# 1}}}
 sub check_scale_existence {                  # {{{1
     # do a few sanity checks
     my ($rhaa_Filters_by_Language,
@@ -13726,6 +13913,42 @@ sub WinINF_or_TNSDL {                        # {{{1
         return "TNSDL";
     }
 } # 1}}}
+sub Snakemake_or_udev_rules {                # {{{1
+    my ($file        , # in
+        $rh_Err      , # in   hash of error codes
+        $raa_errors  , # out
+       ) = @_;
+
+    print "-> Snakemake_or_udev_rules($file)\n" if $opt_v > 2;
+
+    my $lang = undef;
+    my $IN = open_file('<', $file, 1);
+    if (!defined $IN) {
+        push @{$raa_errors}, [$rh_Err->{'Unable to read'} , $file];
+        return $lang;
+    }
+
+    my $snakemake  = 0;
+    my $udev_rules = 0;
+    while (<$IN>) {
+        next if /^\s*#?$/;
+        if (/:\s*$/) {
+            $snakemake  += 1;
+        } elsif (/^(ENV|ATTRS)\{/) {
+            $udev_rules += 1;
+        } elsif (/^(SUBSYSTEM|GOTO|ACTION|LABEL)=/) {
+            $udev_rules += 1;
+        }
+    }
+    $IN->close;
+
+    print "<- Snakemake_or_udev_rules($file: Snakemake=$snakemake, udev rules=$udev_rules\n" if $opt_v > 2;
+    if ($snakemake > $udev_rules) {
+        return "Snakemake";
+    } else {
+        return "udev rules";
+    }
+} # 1}}}
 sub really_is_BitBake {                      # {{{1
     my ($file        , # in
         $rh_Err      , # in   hash of error codes
@@ -13786,19 +14009,12 @@ sub xml_metachars {                          # {{{1
     # http://en.wikipedia.org/wiki/Character_encodings_in_HTML#XML_character_references
     my ($string, ) = shift @_;
 
-    my  @in_chars    = split(//, $string);
-    my  @out_chars   = ();
-    foreach my $c (@in_chars) {
-        if      ($c eq '&') { push @out_chars, '&amp;'
-        } elsif ($c eq '<') { push @out_chars, '&lt;'
-        } elsif ($c eq '>') { push @out_chars, '&gt;'
-        } elsif ($c eq '"') { push @out_chars, '&quot;'
-        } elsif ($c eq "'") { push @out_chars, '&apos;'
-        } else {
-            push @out_chars, $c;
-        }
-    }
-    return join "", @out_chars;
+    $string =~ s/&/&amp;/g;
+    $string =~ s/</&lt;/g;
+    $string =~ s/>/&gt;/g;
+    $string =~ s/"/&quot;/g;
+    $string =~ s/'/&apos;/g;
+    return $string;
 } # 1}}}
 sub html_metachars {                         # {{{1
     # Replace HTML metacharacters with their printable forms.
@@ -13807,20 +14023,10 @@ sub html_metachars {                         # {{{1
     # this subroutine proves to be too simplistic.
     my ($string, ) = shift @_;
 
-    my  @in_chars    = split(//, $string);
-    my  @out_chars   = ();
-    foreach my $c (@in_chars) {
-        if      ($c eq '<') {
-            push @out_chars, '&lt;'
-        } elsif ($c eq '>') {
-            push @out_chars, '&gt;'
-        } elsif ($c eq '&') {
-            push @out_chars, '&amp;'
-        } else {
-            push @out_chars, $c;
-        }
-    }
-    return join "", @out_chars;
+    $string =~ s/&/&amp;/g;
+    $string =~ s/</&lt;/g;
+    $string =~ s/>/&gt;/g;
+    return $string;
 } # 1}}}
 sub test_alg_diff {                          # {{{1
     my ($file_1 ,
@@ -14052,9 +14258,6 @@ sub array_diff {                             # {{{1
                 $rah_diff_L->[$n_sdiff]{type} = "code";
                 $rah_diff_R->[$n_sdiff]{type} = "code";
             }
-
-            my @chars_L = split '', $line_L;
-            my @chars_R = split '', $line_R;
 
             $rah_diff_L->[$n_sdiff]{desc} = "modified";
             $rah_diff_R->[$n_sdiff]{desc} = "modified";
@@ -14723,27 +14926,61 @@ sub unicode_to_ascii {                       # {{{1
 sub uncompress_archive_cmd {                 # {{{1
     my ($archive_file, ) = @_;
 
-    # Wrap $archive_file in single or double quotes in the system
-    # commands below to avoid filename chicanery (including
-    # spaces in the names).
+    # Returns the command, as a list meant for system(LIST), which
+    # expands $archive_file into the current directory.  Returns an
+    # empty list if $archive_file is not a recognized archive.
+    #
+    # Security notes:
+    #  - The file name is always a list element of its own, never text
+    #    which a shell parses, so names containing spaces, quotes or
+    #    shell metacharacters are harmless.  Do not wrap it in quotes.
+    #  - The three commands which need a shell (a pipe or a redirect)
+    #    are fixed strings; the file name reaches them as the positional
+    #    parameter "$1", which the shell does not re-parse.
+    #  - A relative file name gets a leading "./" so it cannot be taken
+    #    for a command line switch (-x.zip) or a remote host (h:x.tar).
 
     print "-> uncompress_archive_cmd($archive_file)\n" if $opt_v > 2;
-    my $extract_cmd = "";
-    my $missing     = "";
+    my $file = $archive_file;
+       $file = "./$file" unless File::Spec->file_name_is_absolute($file) or
+                                ($ON_WINDOWS and $file =~ /^[A-Za-z]:/);
+    my @extract_cmd = ();
+    my $missing      = "";
     if ($opt_extract_with) {
-        ( $extract_cmd = $opt_extract_with ) =~ s/>FILE</$archive_file/g;
+        # The user's command may have pipes so it has to go to a shell.
+        my $user_cmd = $opt_extract_with;
+        $user_cmd =~ s/(['"])>FILE<\1/>FILE</g;  # quotes are added below
+        if ($ON_WINDOWS) {
+            # cmd.exe has no positional parameters; put the name in
+            # double quotes and refuse the characters which are still
+            # special there.
+            die "Unable to expand $archive_file with --extract-with;\n",
+                "the file name has an unsafe character (\" or %).\n"
+                if $file =~ /["%]/;
+            $user_cmd =~ s/>FILE</"$file"/g;
+            @extract_cmd  = ($user_cmd);
+        } else {
+            $user_cmd =~ s/>FILE</"\$1"/g;
+            @extract_cmd  = ("sh", "-c", $user_cmd, "sh", $file);
+        }
     } elsif (basename($archive_file) eq "-" and !$ON_WINDOWS) {
-        $extract_cmd = "cat > -";
+        @extract_cmd  = ("sh", "-c", "cat > -");
     } elsif ($archive_file =~ /\.tar$/ and $ON_WINDOWS) {
-        $extract_cmd = "tar -xf \"$archive_file\"";
+        @extract_cmd  = ("tar", "-xf", $file);
     } elsif ($archive_file =~ /\.tar(\.(gz|Z|xz|bz2))?$/
             or $archive_file =~ /\.(tgz|gem)$/
             and !$ON_WINDOWS)    {
-        $extract_cmd = "tar xf '$archive_file'";
+        @extract_cmd  = ("tar", "xf", $file);
     } elsif ($archive_file =~ /\.src\.rpm$/i and !$ON_WINDOWS) {
         if (external_utility_exists("cpio --version")) {
             if (external_utility_exists("rpm2cpio")) {
-                $extract_cmd = "rpm2cpio '$archive_file' | cpio -i";
+                # GNU cpio will write to absolute and ../ paths stored
+                # in the archive unless told otherwise.
+                my $cpio = "cpio -i";
+                $cpio .= " --no-absolute-filenames"
+                    if `cpio --version 2>&1` =~ /GNU/;
+                @extract_cmd  = ("sh", "-c", "rpm2cpio \"\$1\" | $cpio",
+                                 "sh", $file);
             } else {
                 $missing = "rpm2cpio";
             }
@@ -14752,7 +14989,7 @@ sub uncompress_archive_cmd {                 # {{{1
         }
     } elsif ($archive_file =~ /\.(whl|zip)$/i and !$ON_WINDOWS)    {
         if (external_utility_exists("unzip")) {
-            $extract_cmd = "unzip -qq -d . '$archive_file'";
+            @extract_cmd  = ("unzip", "-qq", "-d", ".", $file);
         } else {
             $missing = "unzip";
         }
@@ -14760,25 +14997,25 @@ sub uncompress_archive_cmd {                 # {{{1
         # only useful if the .deb contains source code--most
         # .deb files just have compiled executables
         if (external_utility_exists("dpkg-deb")) {
-            $extract_cmd = "dpkg-deb -x '$archive_file' .";
+            @extract_cmd  = ("dpkg-deb", "-x", $file, ".");
         } else {
             $missing = "dpkg-deb";
         }
     } elsif ($ON_WINDOWS and $archive_file =~ /\.(whl|zip)$/i) {
         # use unzip on Windows (comes with git-for-Windows)
         if (external_utility_exists("unzip")) {
-             $extract_cmd = "unzip -qq -d . \"$archive_file\" ";
+            @extract_cmd  = ("unzip", "-qq", "-d", ".", $file);
         } else {
             $missing = "unzip";
         }
     }
-    print "<- uncompress_archive_cmd ($extract_cmd)\n" if $opt_v > 2;
+    print "<- uncompress_archive_cmd (@extract_cmd)\n" if $opt_v > 2;
     if ($missing) {
         die "Unable to expand $archive_file because external\n",
             "utility '$missing' is not available.\n",
             "Another possibility is to use the --extract-with option.\n";
     } else {
-        return $extract_cmd;
+        return @extract_cmd;
     }
 }
 # 1}}}
@@ -16053,7 +16290,7 @@ sub print_format_n {                         # {{{1
     return @prt_lines;
     print "<- print_format_n()\n" if $opt_v > 2;
 } # 1}}}
-sub parse_ignore_regex {                              # {{{1
+sub parse_ignore_regex {                     # {{{1
     #
     # Convert the list of "language(s)|regex" into a hash
     #   $ignore_regex{language} = [list of regex]

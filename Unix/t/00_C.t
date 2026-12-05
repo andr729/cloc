@@ -235,6 +235,11 @@ my @Tests = (
                     'args' => '../tests/inputs/iclean.icl',
                 },
                 {
+                    'name' => 'CLIPS',
+                    'ref'  => '../tests/outputs/CLIPS.clp.yaml',
+                    'args' => '../tests/inputs/CLIPS.clp',
+                },
+                {
                     'name' => 'COBOL',
                     'ref'  => '../tests/outputs/conditions.CBL.yaml',
                     'args' => '../tests/inputs/conditions.CBL',
@@ -328,6 +333,11 @@ my @Tests = (
                     'name' => 'Cucumber',
                     'ref'  => '../tests/outputs/cucumber.feature.yaml',
                     'args' => '../tests/inputs/cucumber.feature',
+                },
+                {
+                    'name' => 'CUE',
+                    'ref'  => '../tests/outputs/cue-example.cue.yaml',
+                    'args' => '../tests/inputs/cue-example.cue',
                 },
                 {
                     'name' => 'C3',
@@ -755,6 +765,11 @@ my @Tests = (
                     'name' => 'Justfile',
                     'ref'  => '../tests/outputs/cross-platform.just.yaml',
                     'args' => '../tests/inputs/cross-platform.just',
+                },
+                {
+                    'name' => 'KDL',
+                    'ref'  => '../tests/outputs/kdl-example.kdl.yaml',
+                    'args' => '../tests/inputs/kdl-example.kdl',
                 },
                 {
                     'name' => 'kvlang',
@@ -1268,6 +1283,11 @@ my @Tests = (
                     'args' => '../tests/inputs/robotframework.robot',
                 },
                 {
+                    'name' => 'RON',
+                    'ref'  => '../tests/outputs/ron-example.ron.yaml',
+                    'args' => '../tests/inputs/ron-example.ron',
+                },
+                {
                     'name' => 'Rmd',
                     'ref'  => '../tests/outputs/test.Rmd.yaml',
                     'args' => '../tests/inputs/test.Rmd',
@@ -1276,6 +1296,11 @@ my @Tests = (
                     'name' => 'Ruby',
                     'ref'  => '../tests/outputs/messages.rb.yaml',
                     'args' => '../tests/inputs/messages.rb',
+                },
+                {
+                    'name' => 'Salam',
+                    'ref'  => '../tests/outputs/salam-example.salam.yaml',
+                    'args' => '../tests/inputs/salam-example.salam',
                 },
                 {
                     'name' => 'SaltStack',
@@ -1526,6 +1551,12 @@ my @Tests = (
                     'name' => 'Typst',
                     'ref'  => '../tests/outputs/notes.typ.yaml',
                     'args' => '../tests/inputs/notes.typ',
+                },
+
+                {
+                    'name' => 'udev rules',
+                    'ref'  => '../tests/outputs/udev_rules.yaml',
+                    'args' => '../tests/inputs/60-pcmcia.rules ../tests/inputs/77-mm-simtech-port-types.rules',
                 },
 
                 {
